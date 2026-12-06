@@ -28,9 +28,12 @@ CAPI=2:
 #                               decrement (no event while held at 0), initial
 #                               value updated at once on the write of
 #                               timer_byte3, bounded testbench waits
+# 2026-12-04  4.1.0    mrosiere isr rw1c with priority "hw" (asylum:system:GIC >= 3.0.0,
+#                               generators >= 2.12.0) : an event in the cycle of the
+#                               write of 1 to isr is kept (TIMER-B2)
 #-----------------------------------------------------------------------------
 
-name        : asylum:component:timer:4.0.0
+name        : asylum:component:timer:4.1.0
 description : Timer
 
 #=========================================
@@ -63,8 +66,8 @@ filesets:
     file_type    : vhdlSource-2008
     logical_name : asylum
     depend       :
-      - ">=asylum:system:GIC:2.0.0"
-      - ">=asylum:utils:generators:2.8.0"
+      - ">=asylum:system:GIC:3.0.0"
+      - ">=asylum:utils:generators:2.12.0"
       - asylum:utils:pkg
       
   #---------------------------------------

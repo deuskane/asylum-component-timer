@@ -238,9 +238,10 @@ begin  -- architecture rtl
     sw2hw_o.isr.value <= isr_rdata_hw(0 downto 0);
     ins_isr : csr_reg
       generic map
-        (WIDTH => 1
-        ,INIT  => INIT_isr
-        ,MODEL => "rw1c"
+        (WIDTH    => 1
+        ,INIT     => INIT_isr
+        ,MODEL    => "rw1c"
+        ,PRIORITY => "hw"
         )
       port map
         (clk_i      => clk_i

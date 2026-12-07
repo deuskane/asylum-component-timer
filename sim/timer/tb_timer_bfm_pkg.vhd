@@ -17,6 +17,7 @@
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-11-20  1.0      mrosiere Created (helpers of tb_timer)
+-- 2026-12-04  1.1      mrosiere t_tb_mon (scenario ack_collision)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -45,6 +46,14 @@ package tb_timer_bfm_pkg is
   constant C_CTRL_CLEAR     : byte_t  := x"01";  -- clear     (bit 0)
   constant C_CTRL_ENABLE    : byte_t  := x"02";  -- enable    (bit 1)
   constant C_CTRL_AUTOSTART : byte_t  := x"04";  -- autostart (bit 2)
+
+  -- Monitors of tb_timer : rising edges since the start of the simulation at
+  -- the last interrupt event (the edge that ends the first cycle with the
+  -- counter at 0 after 1) and at the last software write of isr
+  type t_tb_mon is record
+    event_cyc        : natural;
+    write_cyc        : natural;
+  end record t_tb_mon;
 
   -- Zero wait state target : any cycle with ready = '0' is an error
   constant C_SBI_CFG        : t_sbi_bfm_config := (

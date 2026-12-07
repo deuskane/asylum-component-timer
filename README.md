@@ -240,8 +240,8 @@ Every rising edge of `clk_i`, in this order of priority:
 ### Interrupt
 
 - The event is a one-cycle pulse when the counter reaches 0 **by a decrement** (`done and decremented in the previous cycle`). A counter held at 0 (one-shot finished, stopped, reloaded with 0, after reset) is not an event: re-enabling or unmasking the timer in this state raises nothing.
-- `GIC_core` of `asylum:system:GIC` sets `isr` on the event (`isr = event or isr`), masked or not: software can poll `isr`. `it_o` is `isr and imr`: `imr` only masks the interrupt output, `it_o` rises on the edge after the counter reached 0.
-- Software clears `isr` by writing 1 (`rw1c`); writing 0 has no effect. A write of 1 to `isr` on the very edge that sets `isr` (the cycle after the counter reached 0) clears it: that event is lost. In auto-reload mode, acknowledge the interrupt early in the period.
+- `GIC_core` of `asylum:system:GIC` sets `isr` on the event, masked or not: software can poll `isr`. `it_o` is `isr and imr`: `imr` only masks the interrupt output, `it_o` rises on the edge after the counter reached 0.
+- Software clears `isr` by writing 1 (`rw1c`); writing 0 has no effect. An event in the cycle of the write of 1 has priority over the clear (`rw1c` with `priority: hw`, regtool >= 2.12.0): `isr` stays set, so no event is lost, even in auto-reload mode with a short period.
 
 ### timer_v1 (legacy)
 
@@ -353,6 +353,7 @@ Checks counted as the `=> OK` lines of the log:
 | `autoreload` | 30 | `autostart` set with the counter held at 0 reloads it (no event); reload the cycle after 0, period `init + 1` = 31 cycles measured on 3 periods, `it_o` one cycle after 0; `isr` set by the reloads while masked, `it_o` within one period after unmask; `timer_clear_i` reloads and holds the counter |
 | `init_zero` | 7 | A reload with 0 while counting is not an event; with the initial value 0 the counter stays at 0 and no event is raised, also with `autostart` |
 | `async_reset` | 11 | Reset asserted between two clock edges while counting with an interrupt pending: `it_o` drops at once; every register back to its reset value, counter 0 |
+| `ack_collision` | 14 | One-shot from 4 started by `timer_clear_i`, the write of 1 to `isr` swept from 0 to 10 cycles after the start (monitors of the event and of the write): an event before the write is cleared, an event in the cycle of the write or after it stays in `isr`; each order is reached at least once |
 
 ### Targets
 
@@ -360,7 +361,7 @@ Checks counted as the `=> OK` lines of the log:
 |--------|----------|-------------|
 | `default` | `timer` | HDL fileset + generation of the register bank (not a simulation) |
 | `sim_timer` | `tb_timer` | The only configuration of `tb_timer` (`sbi_timer` has no generic): build and elaboration only (`TESTS_LIST` empty), base of the scenario targets |
-| `sim_timer_<name>` | `tb_timer` | One target per scenario: `sim_timer_reset_values`, `_registers`, `_init_atomic`, `_borrow`, `_one_shot`, `_mask`, `_disable`, `_enable`, `_autoreload`, `_init_zero`, `_async_reset` (171 checks in all) |
+| `sim_timer_<name>` | `tb_timer` | One target per scenario: `sim_timer_reset_values`, `_registers`, `_init_atomic`, `_borrow`, `_one_shot`, `_mask`, `_disable`, `_enable`, `_autoreload`, `_init_zero`, `_async_reset`, `_ack_collision` (185 checks in all) |
 | `lint_ghdl` | `asylum.sbi_timer_wrapper` | GHDL `-Wall` analysis of [syn/sbi_timer_wrapper.vhd](syn/sbi_timer_wrapper.vhd) (`sbi_timer` with flat SBI ports) and [syn/timer_v1_wrapper.vhd](syn/timer_v1_wrapper.vhd), elaboration of `sbi_timer_wrapper` |
 | `lint_ghdl_synth_timer_default` | `asylum.sbi_timer_wrapper` | `ghdl --synth` check (no latch, synthesizable) of `sbi_timer` |
 | `lint_ghdl_synth_timer_v1_<config>` | `asylum.timer_v1_wrapper` | `ghdl --synth` check of `timer_v1`: `default` (tick 1000), `it` (tick 10, `IT_ENABLE`) |
@@ -387,13 +388,13 @@ To run a list of scenarios, build the testbench once, then run the list without 
 
 ```bash
 make sim_timer                   # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_timer asylum:component:timer:4.0.0 --TESTS_LIST=one_shot,mask,one_shot
+fusesoc --cores-root . run --build-root build --no-export --run --target sim_timer asylum:component:timer:4.1.0 --TESTS_LIST=one_shot,mask,one_shot
 ```
 
 or in the build directory of the target:
 
 ```bash
-cd build/asylum_component_timer_4.0.0/sim_timer-ghdl
+cd build/asylum_component_timer_4.1.0/sim_timer-ghdl
 make run EXTRA_OPTIONS="-gTESTS_LIST=one_shot,mask,one_shot"
 ```
 
@@ -405,8 +406,8 @@ Outside the CI, GHDL writes a waveform `dut.fst`.
 
 | Core | Repository | Purpose |
 |------|------------|---------|
-| `asylum:system:GIC` (>= 2.0.0) | [asylum-system-gic](https://github.com/deuskane/asylum-system-gic) | `GIC_core`: `isr` set by the event whatever `imr`, `it_o = isr and imr` |
-| `asylum:utils:generators` (>= 2.8.0) | [asylum-utils-generators](https://github.com/deuskane/asylum-utils-generators) | regtool (register generator) and the CSR building blocks (`csr_reg`) |
+| `asylum:system:GIC` (>= 3.0.0) | [asylum-system-gic](https://github.com/deuskane/asylum-system-gic) | `GIC_core`: `isr` set by the event whatever `imr`, `it_o = isr and imr` |
+| `asylum:utils:generators` (>= 2.12.0) | [asylum-utils-generators](https://github.com/deuskane/asylum-utils-generators) | regtool (register generator) and the CSR building blocks (`csr_reg`) |
 | `asylum:utils:pkg` | [asylum-utils-pkg](https://github.com/deuskane/asylum-utils-pkg) | Common packages (`sbi_pkg`, ...); the testbench needs >= 1.10.0 (`string_pkg` lists of `TESTS_LIST`) |
 | `asylum:utils:ghdl_synth` | [asylum-utils-generators](https://github.com/deuskane/asylum-utils-generators) | `ghdl --synth` check of the `lint_ghdl_synth_*` targets |
 | `asylum:utils:yosys_synth` | [asylum-utils-generators](https://github.com/deuskane/asylum-utils-generators) | Yosys synthesis of the `syn_*` targets (Artix-7 and sky130) |

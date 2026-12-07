@@ -22,6 +22,8 @@
 -- 2025-11-01 2.0     mrosiere Use CSR, full rework
 -- 2026-11-16 2.1     mrosiere Interrupt event on the counter reaching 0
 -- 2026-11-16 2.2     mrosiere Initial value updated at once on the write of byte3
+-- 2026-12-04 2.3     mrosiere isr rw1c with priority "hw" (GIC_core isr_set_o) :
+--                             an event in the cycle of a software clear is kept
 -------------------------------------------------------------------------------
 
 library IEEE;
@@ -161,7 +163,7 @@ begin  -- architecture rtl
     itm_o     => it_o              ,
     its_i     => gic_it            ,
     isr_i     => sw2hw_i.isr.value ,
-    isr_o     => hw2sw_o.isr.value ,
+    isr_set_o => hw2sw_o.isr.value ,
     imr_i     => sw2hw_i.imr.enable
     );
   

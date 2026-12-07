@@ -18,6 +18,8 @@
 -- Date        Version  Author   Description
 -- 2026-10-05  1.0      mrosiere Created (tb_sbi_timer)
 -- 2026-11-20  2.0      mrosiere TESTS_LIST, one package per scenario
+-- 2026-12-04  2.1      mrosiere Monitors of the interrupt event and of the isr
+--                               writes (scenario ack_collision)
 --                               (tb_timer_<name>_pkg), helpers in
 --                               tb_timer_bfm_pkg, reset pulse before each
 --                               scenario
@@ -72,6 +74,10 @@ architecture sim of tb_timer is
 
   signal   watchdog_ctrl   : t_watchdog_ctrl := C_WATCHDOG_CTRL_DEFAULT;
 
+  signal   mon             : t_tb_mon        := (event_cyc => 0, write_cyc => 0);
+  signal   cycle_cnt       : natural         := 0;
+  signal   cnt_r           : word_t          := (others => '1');    -- Counter at the previous rising edge
+
 begin
 
   clock_generator(clk_i, clk_ena, C_CLK_PERIOD, "TB Clock");
@@ -95,6 +101,32 @@ begin
     ,timer_cnt_o     => timer_cnt_o
     ,it_o            => it_o
     );
+
+  -----------------------------------------------------------------------------
+  -- Monitors : interrupt event (first cycle with the counter at 0 after 1),
+  -- software write of isr (zero wait state target : done on the edge with
+  -- cs, we)
+  -----------------------------------------------------------------------------
+  p_monitor : process (clk_i)
+  begin
+    if rising_edge(clk_i)
+    then
+      cycle_cnt <= cycle_cnt + 1;
+      cnt_r     <= timer_cnt_o;
+      if ((unsigned(timer_cnt_o) = 0) and
+          (unsigned(cnt_r)       = 1))
+      then
+        mon.event_cyc <= cycle_cnt;
+      end if;
+      if ((sbi_ini.cs = '1') and
+          (sbi_ini.we = '1') and
+          (sbi_tgt.ready = '1') and
+          (unsigned(sbi_ini.addr) = TIMER_ISR))
+      then
+        mon.write_cyc <= cycle_cnt;
+      end if;
+    end if;
+  end process p_monitor;
 
   sbi_ini.cs    <= sbi_if.cs;
   sbi_ini.addr  <= std_logic_vector(sbi_if.addr);
@@ -127,7 +159,7 @@ begin
       do_reset(clk_i, arst_b_i);
 
       log(ID_LOG_HDR, "TEST " & integer'image(i) & "/" & integer'image(list_length(TESTS_LIST)) & " : " & list_item(TESTS_LIST, i), C_SCOPE);
-      run_test(list_item(TESTS_LIST, i), clk_i, arst_b_i, sbi_if, timer_clear_i, timer_disable_i, timer_cnt_o, it_o);
+      run_test(list_item(TESTS_LIST, i), clk_i, arst_b_i, sbi_if, timer_clear_i, timer_disable_i, timer_cnt_o, it_o, mon);
     end loop;
 
     report_alert_counters(FINAL);

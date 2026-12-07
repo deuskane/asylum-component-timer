@@ -4,6 +4,7 @@ lint_ghdl_synth_timer_default    : Synthesis check of sbi_timer_wrapper (sbi_tim
 lint_ghdl_synth_timer_v1_default : Synthesis check of timer_v1_wrapper (legacy timer_v1), default generics (tick 1000)
 lint_ghdl_synth_timer_v1_it      : Synthesis check of timer_v1_wrapper (legacy timer_v1), with interrupt, tick 10
 sim_timer                        : Simulation of sbi_timer (UVVM) - build only (scenarios of TESTS_LIST)
+sim_timer_ack_collision          : Simulation of sbi_timer (UVVM) - event in the cycle of the write of 1 to isr, kept
 sim_timer_async_reset            : Simulation of sbi_timer (UVVM) - asynchronous reset while counting with an interrupt pending
 sim_timer_autoreload             : Simulation of sbi_timer (UVVM) - auto-reload, period init + 1, polling while masked, timer_clear_i reload
 sim_timer_borrow                 : Simulation of sbi_timer (UVVM) - 32-bit decrement, borrows across the bytes

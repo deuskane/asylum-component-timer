@@ -14,6 +14,8 @@ CSR for Timer
 ## 0x0 isr
 Interruption Status Register
 
+Priority: hardware (the hardware only sets bits; a bit set in the cycle of a software clear stays set)
+
 ### [0:0] value
 0: interrupt is inactive, 1: interrupt is active
 

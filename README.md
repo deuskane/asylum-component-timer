@@ -360,7 +360,7 @@ Checks counted as the `=> OK` lines of the log:
 | Target | Toplevel | Description |
 |--------|----------|-------------|
 | `default` | `timer` | HDL fileset + generation of the register bank (not a simulation) |
-| `sim_timer` | `tb_timer` | The only configuration of `tb_timer` (`sbi_timer` has no generic): build and elaboration only (`TESTS_LIST` empty), base of the scenario targets |
+| `_sim_timer` | `tb_timer` | The only configuration of `tb_timer` (`sbi_timer` has no generic): build and elaboration only (`TESTS_LIST` empty, no check), base of the scenario targets |
 | `sim_timer_<name>` | `tb_timer` | One target per scenario: `sim_timer_reset_values`, `_registers`, `_init_atomic`, `_borrow`, `_one_shot`, `_mask`, `_disable`, `_enable`, `_autoreload`, `_init_zero`, `_async_reset`, `_ack_collision` (185 checks in all) |
 | `lint_ghdl` | `asylum.sbi_timer_wrapper` | GHDL `-Wall` analysis of [syn/sbi_timer_wrapper.vhd](syn/sbi_timer_wrapper.vhd) (`sbi_timer` with flat SBI ports) and [syn/timer_v1_wrapper.vhd](syn/timer_v1_wrapper.vhd), elaboration of `sbi_timer_wrapper` |
 | `lint_ghdl_synth_timer_default` | `asylum.sbi_timer_wrapper` | `ghdl --synth` check (no latch, synthesizable) of `sbi_timer` |
@@ -369,7 +369,7 @@ Checks counted as the `=> OK` lines of the log:
 
 The reference configuration of a testbench has a build-only base target and one target per scenario: one CI job per scenario, a failure is isolated.
 
-Every `sim_*`, `lint_*` and `syn_*` target is a job of the [GitHub CI](https://github.com/deuskane/asylum-component-timer/actions/workflows/ci.yml), run in the [asylum-env](https://github.com/deuskane/asylum-ci) image (GHDL, FuseSoC, UVVM, Yosys). The `sim`, `lint` and `syn` badges count the passed and failed targets of the last run on `main`.
+Every `sim_*`, `lint_*` and `syn_*` target is a job of the [GitHub CI](https://github.com/deuskane/asylum-component-timer/actions/workflows/ci.yml), run in the [asylum-env](https://github.com/deuskane/asylum-ci) image (GHDL, FuseSoC, UVVM, Yosys). The `sim`, `lint` and `syn` badges count the passed and failed targets of the last run on `main`. Build-only targets start with `_`: they are not in the CI nor in `make nonreg_sim`, run them with `make _sim_<name>`.
 
 ### How to Run
 
@@ -387,14 +387,14 @@ make TARGETS_FILTER=^sim_timer_a nonreg_sim
 To run a list of scenarios, build the testbench once, then run the list without recompiling, either with FuseSoC (same `--build-root` and `--no-export` as the Makefile, so that the build of the target is reused):
 
 ```bash
-make sim_timer                   # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_timer asylum:component:timer:4.1.0 --TESTS_LIST=one_shot,mask,one_shot
+make _sim_timer                  # build and elaboration (TESTS_LIST empty)
+fusesoc --cores-root . run --build-root build --no-export --run --target _sim_timer asylum:component:timer:4.1.0 --TESTS_LIST=one_shot,mask,one_shot
 ```
 
 or in the build directory of the target:
 
 ```bash
-cd build/asylum_component_timer_4.1.0/sim_timer-ghdl
+cd build/asylum_component_timer_4.1.0/_sim_timer-ghdl
 make run EXTRA_OPTIONS="-gTESTS_LIST=one_shot,mask,one_shot"
 ```
 
